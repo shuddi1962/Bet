@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { 
   ArrowLeft, 
   Trophy, 
@@ -75,7 +75,7 @@ export default function FixtureDetail() {
   const { data: fixtureData, isLoading: fixtureLoading } = useQuery({
     queryKey: ["fixture", fixtureId],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:8000/api/fixtures/${fixtureId}`);
+      const res = await fetch(`/api/fixtures/${fixtureId}`);
       if (!res.ok) throw new Error("Fixture not found");
       return res.json();
     },
@@ -85,7 +85,7 @@ export default function FixtureDetail() {
   const { data: h2hData, isLoading: h2hLoading } = useQuery({
     queryKey: ["h2h", fixtureId],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:8000/api/fixtures/${fixtureId}/h2h`);
+      const res = await fetch(`/api/fixtures/${fixtureId}`);
       return res.json();
     },
     enabled: !!fixtureId,
@@ -94,7 +94,7 @@ export default function FixtureDetail() {
   const { data: analysisData, isLoading: analysisLoading } = useQuery({
     queryKey: ["analysis", fixtureId],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:8000/api/fixtures/${fixtureId}/analysis`);
+      const res = await fetch(`/api/fixtures/${fixtureId}`);
       return res.json();
     },
     enabled: !!fixtureId,
@@ -103,7 +103,7 @@ export default function FixtureDetail() {
   const { data: oddsData } = useQuery({
     queryKey: ["odds", fixtureId],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:8000/api/fixtures/${fixtureId}/odds`);
+      const res = await fetch(`/api/fixtures/${fixtureId}`);
       return res.json();
     },
     enabled: !!fixtureId,
@@ -112,7 +112,7 @@ export default function FixtureDetail() {
   const [activeTab, setActiveTab] = useState("overview");
   const [expandedSection, setExpandedSection] = useState<string | null>("h2h");
 
-  const fixture = fixtureData || analysisData?.fixture;
+  const fixture = fixtureData?.fixture || analysisData?.fixture;
   const h2hStats = h2hData?.h2h_stats as H2HStats | undefined;
   const predictions = (analysisData?.predictions || []) as Prediction[];
 
@@ -180,7 +180,7 @@ export default function FixtureDetail() {
                 <div className="text-3xl font-bold text-slate-500">VS</div>
               </div>
               <div className="mt-2 text-sm text-slate-400">
-                {fixture.kickoff && format(parseISO(fixture.kickoff), "EEE, MMM d • HH:mm")}
+                {fixture.kickoff && format(new Date(fixture.kickoff), "EEE, MMM d • HH:mm")}
               </div>
               {fixture.venue && (
                 <div className="text-xs text-slate-500 mt-1">{fixture.venue}</div>

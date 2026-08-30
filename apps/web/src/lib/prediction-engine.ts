@@ -255,9 +255,9 @@ export class PredictionEngine {
     
     // 1X2 markets
     const market1X2 = [
-      { market: "HOME_WIN", selection: "Home Win", prob: homeWin, odds: odds?.home_win },
-      { market: "DRAW", selection: "Draw", prob: draw, odds: odds?.draw },
-      { market: "AWAY_WIN", selection: "Away Win", prob: awayWin, odds: odds?.away_win },
+      { market: "HOME_WIN", selection: "Home Win", prob: homeWin, odds: odds?.home_win ?? null },
+      { market: "DRAW", selection: "Draw", prob: draw, odds: odds?.draw ?? null },
+      { market: "AWAY_WIN", selection: "Away Win", prob: awayWin, odds: odds?.away_win ?? null },
     ];
     
     for (const m of market1X2) {
@@ -265,13 +265,13 @@ export class PredictionEngine {
     }
     
     // BTTS
-    predictions.push(this.buildPrediction(fixture, "BTTS_YES", "BTTS Yes", bttsYes, odds?.btts_yes, modelAgreement, dataQuality));
-    predictions.push(this.buildPrediction(fixture, "BTTS_NO", "BTTS No", 1 - bttsYes, odds?.btts_no, modelAgreement, dataQuality));
+    predictions.push(this.buildPrediction(fixture, "BTTS_YES", "BTTS Yes", bttsYes, odds?.btts_yes ?? null, modelAgreement, dataQuality));
+    predictions.push(this.buildPrediction(fixture, "BTTS_NO", "BTTS No", 1 - bttsYes, odds?.btts_no ?? null, modelAgreement, dataQuality));
     
     // Totals
     predictions.push(this.buildPrediction(fixture, "OVER_15", "Over 1.5", over15, null, modelAgreement, dataQuality));
-    predictions.push(this.buildPrediction(fixture, "OVER_25", "Over 2.5", over25, odds?.over_25, modelAgreement, dataQuality));
-    predictions.push(this.buildPrediction(fixture, "UNDER_25", "Under 2.5", 1 - over25, odds?.under_25, modelAgreement, dataQuality));
+    predictions.push(this.buildPrediction(fixture, "OVER_25", "Over 2.5", over25, odds?.over_25 ?? null, modelAgreement, dataQuality));
+    predictions.push(this.buildPrediction(fixture, "UNDER_25", "Under 2.5", 1 - over25, odds?.under_25 ?? null, modelAgreement, dataQuality));
     predictions.push(this.buildPrediction(fixture, "OVER_35", "Over 3.5", over35, null, modelAgreement, dataQuality));
     
     // Team goals

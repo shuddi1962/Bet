@@ -7,7 +7,9 @@ export async function GET(
 ) {
   const date = params.date;
   const fixtures = TODAY_FIXTURES.filter(f => f.kickoff.startsWith(date));
-  const leagues = [...new Set(fixtures.map(f => f.competition))];
+  const leagueSet = new Set<string>();
+  fixtures.forEach(f => leagueSet.add(f.competition));
+  const leagues = Array.from(leagueSet);
   
   return NextResponse.json({
     date,

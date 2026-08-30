@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fixturesApi, pipelineApi } from "@/lib/api";
-import { format, parseISO, addDays } from "date-fns";
+import { format, addDays } from "date-fns";
 import Link from "next/link";
 import { Search, Filter, RefreshCw, Calendar, ChevronRight } from "lucide-react";
 
@@ -59,7 +59,7 @@ export default function FixturesPage() {
           Fixtures
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          {filtered.length} of {fixtures.length} matches on {format(parseISO(selectedDate), "EEEE, MMMM d, yyyy")}
+          {filtered.length} of {fixtures.length} matches on {format(new Date(selectedDate), "EEEE, MMMM d, yyyy")}
         </p>
       </div>
 
@@ -160,7 +160,7 @@ export default function FixturesPage() {
                     <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground font-mono">
                       <span>Form: {f.home_form || "—"} / {f.away_form || "—"}</span>
                       <span>•</span>
-                      <span>GPG: {f.home_goals_avg?.toFixed(2)} / {f.away_goals_avg?.toFixed(2)}</span>
+                      <span>GPG: {f.home_goals_scored_avg?.toFixed(2)} / {f.away_goals_scored_avg?.toFixed(2)}</span>
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0 flex items-center gap-3">
@@ -173,8 +173,8 @@ export default function FixturesPage() {
                       </div>
                     )}
                     <div className="text-right">
-                      <div className="text-sm font-mono">{f.kickoff && format(parseISO(f.kickoff), "HH:mm")}</div>
-                      <div className="text-[10px] text-muted-foreground">{f.kickoff && format(parseISO(f.kickoff), "MMM d")}</div>
+                      <div className="text-sm font-mono">{f.kickoff && format(new Date(f.kickoff), "HH:mm")}</div>
+                      <div className="text-[10px] text-muted-foreground">{f.kickoff && format(new Date(f.kickoff), "MMM d")}</div>
                     </div>
                     <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
                   </div>

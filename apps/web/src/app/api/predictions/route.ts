@@ -1,37 +1,65 @@
-// Next.js API Route - Predictions Engine
 import { NextResponse } from "next/server";
-import { TODAY_FIXTURES, TODAY_ODDS } from "@/lib/fixtures-data";
-import { PredictionEngine } from "@/lib/prediction-engine";
-
-const engine = new PredictionEngine();
+import { getAllSportsApiFixtures, generatePredictions } from "@/lib/predictions";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const market = searchParams.get("market");
-  const minProb = parseFloat(searchParams.get("min_prob") || "0.5");
+  const date = searchParams.get("date") || searchParams.get("target_date");
   const limit = parseInt(searchParams.get("limit") || "50");
-  
-  const allPredictions: ReturnType<typeof engine.predictMatch>[] = [];
-  
-  for (const fixture of TODAY_FIXTURES) {
-    const odds = TODAY_ODDS[fixture.id] || null;
-    const preds = await engine.predictMatch(fixture, odds || undefined);
-    allPredictions.push(...preds);
+
+  try {
+    const targetDate = date || new Date().toISOString().split("T")[0];
+    const fixtures = await getAllSportsApiFixtures(
+      process.env.ALL_SPORTS_API_KEY || "dad70fa7f36442c6ad0671e4018ebc992dfab3ad1f9b26932907e920b2570c4a",
+      targetDate
+    );
+
+    const predictions = fixtures.slice(0, limit).flatMap((f: any) => 
+      generatePredictions(f).map((p: any) => ({
+        ...p,
+        fixture_id: `FIX-${f.event_key}`,
+        match: `${f.event_home_team} vs ${f.event_away_team}`,
+        competition: f.league_name,
+      }))
+    );
+
+    // Sort by EV (best value first)
+    const qualified = predictions
+      .filter((p: any) => p.status === "QUALIFIED_VALUE")
+      .sort((a: any, b: any) => (b.ev || 0) - (a.ev || 0))
+      .slice(0, 20);
+
+    return NextResponse.json({
+      date: targetDate,
+      predictions: qualified,
+      count: qualified.length,
+    });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  
-  let filtered = allPredictions;
-  
-  if (market) {
-    filtered = filtered.filter(p => p.market === market);
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { fixture, markets } = body;
+
+    if (!fixture) {
+      return NextResponse.json({ error: "fixture required" }, { status: 400 });
+    }
+
+    const predictions = generatePredictions(fixture);
+
+    let filtered = predictions;
+    if (markets && Array.isArray(markets)) {
+      filtered = predictions.filter((p) => markets.includes(p.market));
+    }
+
+    return NextResponse.json({
+      fixture,
+      predictions: filtered,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  
-  filtered = filtered.filter(p => p.calibrated_probability >= minProb);
-  filtered.sort((a, b) => b.calibrated_probability - a.calibrated_probability);
-  filtered = filtered.slice(0, limit);
-  
-  return NextResponse.json({
-    count: filtered.length,
-    predictions: filtered,
-    generated_at: new Date().toISOString(),
-  });
 }

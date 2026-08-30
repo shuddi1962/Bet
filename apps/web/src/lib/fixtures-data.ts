@@ -352,7 +352,6 @@ export const TODAY_FIXTURES: Fixture[] = [
     status: "confirmed",
     source: "official",
     home_form: "WWWLW",
-    away_team: "PSV Eindhoven",
     away_form: "WWWWW",
     home_goals_scored_avg: 2.7,
     home_goals_conceded_avg: 0.9,

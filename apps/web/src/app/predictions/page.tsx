@@ -29,7 +29,7 @@ export default function PredictionsPage() {
 
   const predictions = data?.predictions || [];
   const qualifiedCount = predictions.filter((p) => p.status === "QUALIFIED_VALUE").length;
-  const passCount = predictions.filter((p) => p.status === "PASS" || p.status === "INSUFFICIENT_DATA").length;
+  const passCount = predictions.filter((p) => p.status === "PASS").length;
 
   return (
     <div className="space-y-6">
@@ -104,7 +104,7 @@ export default function PredictionsPage() {
               key={i}
               className={`p-4 rounded-lg border ${
                 p.status === "QUALIFIED_VALUE" ? "bg-emerald-500/5 border-emerald-500/30" :
-                p.status === "PASS" || p.status === "INSUFFICIENT_DATA" ? "bg-card border-border opacity-50" :
+                p.status === "PASS" ? "bg-card border-border opacity-50" :
                 "bg-card border-border"
               }`}
             >

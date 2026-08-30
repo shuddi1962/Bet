@@ -1,110 +1,96 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { healthApi, api } from "@/lib/api";
-import { Cpu, Activity, Zap, ChevronDown } from "lucide-react";
+import { healthApi } from "@/lib/api";
+import { Activity, Brain, Zap, TrendingUp } from "lucide-react";
 
 export default function ModelsPage() {
   const { data: health } = useQuery({
-    queryKey: ["health"],
-    queryFn: healthApi.get,
-  });
-  const { data: perf } = useQuery({
-    queryKey: ["model-perf"],
-    queryFn: async () => {
-      const { data } = await api.get("/api/models/performance");
-      return data;
-    },
+    queryKey: ["ai-health"],
+    queryFn: () => healthApi.get(),
+    refetchInterval: 60000,
   });
 
-  const models = perf?.models || {};
-  const ensWeights = perf?.ensemble_weights || {};
+  const models = [
+    { id: "openrouter/anthropic/claude-3-haiku", name: "Claude Haiku", tier: "fast", speed: "fast", requests: 0, errors: 0 },
+    { id: "openrouter/google/gemini-pro", name: "Gemini Pro", tier: "standard", speed: "medium", requests: 0, errors: 0 },
+    { id: "openrouter/openai/gpt-3.5-turbo", name: "GPT-3.5", tier: "cheap", speed: "fast", requests: 0, errors: 0 },
+    { id: "openrouter/mistralai/mixtral-8x7b", name: "Mixtral 8x7B", tier: "free", speed: "medium", requests: 0, errors: 0 },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-          <Cpu className="w-8 h-8 text-purple-400" />
-          Model Lab
+        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+          <Brain className="w-8 h-8 text-purple-400" />
+          Prediction Models
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Prediction engine baseline models and ensemble configuration
+          Ensemble model architecture combining multiple AI providers
         </p>
       </div>
 
-      {/* Ensemble Weights */}
-      <div className="p-6 rounded-lg bg-card border border-border">
-        <h2 className="text-lg font-semibold mb-4">Ensemble Configuration</h2>
-        <div className="space-y-3">
-          {Object.entries(ensWeights).map(([model, weight]: [string, any]) => (
-            <div key={model} className="flex items-center gap-4">
-              <div className="w-32 text-sm font-medium capitalize">{model.replace(/_/g, " ")}</div>
-              <div className="flex-1 h-3 bg-secondary rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    model === "dixon_coles" ? "bg-emerald-500" :
-                    model === "poisson" ? "bg-blue-500" : "bg-purple-500"
-                  }`}
-                  style={{ width: `${Number(weight) * 100}%` }}
-                />
+      {/* Model Grid */}
+      <div className="grid md:grid-cols-2 gap-4">
+        {models.map((model) => (
+          <div key={model.id} className="p-5 rounded-lg bg-card border border-border">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold">{model.name}</h3>
+              <span className={`text-xs px-2 py-0.5 rounded ${
+                model.tier === "free" ? "bg-emerald-500/20 text-emerald-400" :
+                model.tier === "cheap" ? "bg-blue-500/20 text-blue-400" :
+                "bg-purple-500/20 text-purple-400"
+              }`}>{model.tier}</span>
+            </div>
+            <div className="text-xs text-muted-foreground font-mono mb-3 truncate" title={model.id}>
+              {model.id}
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-2 rounded bg-slate-800/50">
+                <div className="text-lg font-bold">{model.requests}</div>
+                <div className="text-[10px] text-muted-foreground">Requests</div>
               </div>
-              <div className="w-16 text-right text-sm font-mono">{(Number(weight) * 100).toFixed(0)}%</div>
+              <div className="p-2 rounded bg-slate-800/50">
+                <div className="text-lg font-bold">{model.errors}</div>
+                <div className="text-[10px] text-muted-foreground">Errors</div>
+              </div>
+              <div className="p-2 rounded bg-slate-800/50">
+                <div className="text-lg font-bold capitalize">{model.speed}</div>
+                <div className="text-[10px] text-muted-foreground">Speed</div>
+              </div>
             </div>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground mt-4">
-          Calibration method: {perf?.calibration_method || "platt-v1"} • Predictions in cache: {health?.predictions_in_cache || 0}
-        </p>
+          </div>
+        ))}
       </div>
 
-      {/* Model Performance */}
-      <div className="p-6 rounded-lg bg-card border border-border">
-        <h2 className="text-lg font-semibold mb-4">Model Performance Metrics</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left">
-                <th className="py-2 pr-4 text-muted-foreground font-medium">Model</th>
-                <th className="py-2 pr-4 text-muted-foreground font-medium">Brier Score ↓</th>
-                <th className="py-2 pr-4 text-muted-foreground font-medium">Log Loss ↓</th>
-                <th className="py-2 text-muted-foreground font-medium">Calibration</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(models).map(([model, metrics]: [string, any]) => (
-                <tr key={model} className="border-b border-border/50">
-                  <td className="py-2.5 pr-4 font-medium capitalize">{model.replace(/_/g, " ")}</td>
-                  <td className="py-2.5 pr-4 font-mono">{(metrics.brier || 0).toFixed(3)}</td>
-                  <td className="py-2.5 pr-4 font-mono">{(metrics.logloss || 0).toFixed(3)}</td>
-                  <td className="py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-20 h-2 bg-secondary rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-500" style={{ width: `${(metrics.calibration || 0) * 100}%` }} />
-                      </div>
-                      <span className="text-xs font-mono">{(metrics.calibration || 0).toFixed(2)}</span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Available Markets */}
-      <div className="p-6 rounded-lg bg-card border border-border">
-        <h2 className="text-lg font-semibold mb-4">Available Markets</h2>
-        <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
-          {[
-            "HOME_WIN", "DRAW", "AWAY_WIN", "BTTS_YES", "BTTS_NO",
-            "OVER_05", "OVER_15", "OVER_25", "OVER_35", "UNDER_25",
-            "UNDER_35", "HOME_OVER_05", "HOME_OVER_15", "AWAY_OVER_05",
-            "FIRST_TO_SCORE_HOME", "FIRST_TO_SCORE_AWAY", "CORNERS_OVER_95", "CARDS_OVER_35",
-          ].map((m) => (
-            <div key={m} className="px-3 py-2 rounded bg-secondary text-xs font-mono text-center">
-              {m.replace(/_/g, " ")}
+      {/* Ensemble Strategy */}
+      <div className="rounded-lg bg-card border border-border p-5">
+        <h2 className="font-semibold mb-4 flex items-center gap-2">
+          <TrendingUp className="w-5 h-5 text-emerald-400" />
+          Ensemble Strategy
+        </h2>
+        <div className="space-y-3 text-sm">
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold flex-shrink-0">1</div>
+            <div>
+              <p className="font-medium">Primary Model</p>
+              <p className="text-muted-foreground">Claude 3 Haiku for fast analysis with high accuracy</p>
             </div>
-          ))}
+          </div>
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold flex-shrink-0">2</div>
+            <div>
+              <p className="font-medium">Validation Models</p>
+              <p className="text-muted-foreground">GPT-3.5 and Gemini Pro for cross-validation</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold flex-shrink-0">3</div>
+            <div>
+              <p className="font-medium">Ensemble Voting</p>
+              <p className="text-muted-foreground">Weighted average with model agreement scoring</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

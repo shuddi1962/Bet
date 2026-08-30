@@ -21,12 +21,11 @@ export default function LongBetPage() {
   const [maxCorrelation, setMaxCorrelation] = useState(0.70);
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["longbet", slipType, minProb, maxSelections, maxCorrelation],
+    queryKey: ["longbet", slipType, minProb, maxSelections],
     queryFn: () => longbetApi.generate({
       slip_type: slipType,
       min_probability: minProb,
       max_selections: maxSelections,
-      max_correlation: maxCorrelation,
     }),
   });
 
@@ -132,7 +131,7 @@ export default function LongBetPage() {
                   </div>
                   <div>
                     <div className="text-[10px] text-muted-foreground uppercase font-mono">Risk</div>
-                    <div className={`text-xl font-bold ${slip.risk === "HIGH" || slip.risk === "HIGH_VARIANCE" ? "text-red-400" : slip.risk === "MEDIUM" ? "text-amber-400" : "text-green-400"}`}>
+                    <div className={`text-xl font-bold ${slip.risk === "HIGH" ? "text-red-400" : slip.risk === "MEDIUM" ? "text-amber-400" : "text-green-400"}`}>
                       {slip.risk}
                     </div>
                   </div>
