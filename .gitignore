@@ -1,0 +1,66 @@
+# Database
+*.sql
+*.sqlite
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# Node
+node_modules/
+*.log
+npm-debug.log*
+
+# Next.js
+apps/web/.next/
+apps/web/out/
+
+# Models
+models/trained/*.pkl
+models/trained/*.joblib
+models/trained/*.h5
+models/trained/*.pt
+
+# Data
+data/raw/*
+!data/raw/.gitkeep
+data/normalized/*
+!data/normalized/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/historical/*
+!data/historical/.gitkeep
+
+# Backups
+backups/
+*.bak
+
+# Docker
+.dockerignore
+
+# OS
+.DS_Store
+Thumbs.db

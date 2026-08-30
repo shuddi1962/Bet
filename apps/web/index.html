@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Intelligence — Match Day Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            background: '#0a0e1a',
+            card: '#111827',
+            border: '#1f2937',
+            primary: '#10b981',
+            accent: '#3b82f6',
+            muted: '#6b7280',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #0a0e1a; }
+    .gradient-card { background: linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(59,130,246,0.04) 100%); }
+    .glow { box-shadow: 0 0 24px rgba(16,185,129,0.15); }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .shimmer { background: linear-gradient(90deg, #1f2937 0%, #374151 50%, #1f2937 100%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #1f2937; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+    .tab-active { background: rgba(16,185,129,0.15); color: #10b981; border-color: rgba(16,185,129,0.4); }
+    .tab-inactive { color: #9ca3af; border-color: transparent; }
+    .tab-inactive:hover { color: #d1d5db; background: rgba(31,41,55,0.5); }
+  </style>
+</head>
+<body class="dark text-foreground min-h-screen">
+  <div id="app" class="min-h-screen">
+    <!-- Top Bar -->
+    <header class="border-b border-border bg-card/60 backdrop-blur-md sticky top-0 z-50">
+      <div class="container mx-auto px-4">
+        <div class="flex items-center justify-between h-16">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center shadow-lg shadow-primary/20">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+            <div>
+              <h1 class="text-base font-bold tracking-tight text-white">Football Intelligence</h1>
+              <p class="text-[10px] text-muted-foreground font-mono" id="header-date">v1.1 • MATCH DAY TERMINAL</p>
+            </div>
+          </div>
+          <!-- Calendar Date Picker -->
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 bg-background/60 border border-border rounded-lg px-3 py-1.5">
+              <svg class="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <input type="date" id="datePicker" class="bg-transparent text-xs text-white font-mono focus:outline-none cursor-pointer" />
+            </div>
+            <button id="prevDay" class="px-2 py-1.5 text-xs rounded border border-border hover:bg-border transition" title="Previous day">‹</button>
+            <button id="todayBtn" class="px-3 py-1.5 text-xs rounded border border-border hover:bg-border transition font-semibold">Today</button>
+            <button id="nextDay" class="px-2 py-1.5 text-xs rounded border border-border hover:bg-border transition" title="Next day">›</button>
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30">
+              <div class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></div>
+              <span class="text-xs text-emerald-400 font-mono">LIVE</span>
+            </div>
+            <button id="refreshBtn" class="px-3 py-1.5 text-xs rounded-md bg-primary text-black font-semibold hover:bg-emerald-400 transition">
+              ↻ Refresh
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6 space-y-6">
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="p-4 rounded-lg gradient-card border border-border">
+          <div class="text-xs text-muted-foreground uppercase tracking-wider">Fixtures</div>
+          <p id="stat-fixtures" class="text-3xl font-bold text-blue-400 mt-1">—</p>
+        </div>
+        <div class="p-4 rounded-lg gradient-card border border-border">
+          <div class="text-xs text-muted-foreground uppercase tracking-wider">Predictions</div>
+          <p id="stat-predictions" class="text-3xl font-bold text-purple-400 mt-1">—</p>
+        </div>
+        <div class="p-4 rounded-lg gradient-card border border-border">
+          <div class="text-xs text-muted-foreground uppercase tracking-wider">Value Bets</div>
+          <p id="stat-value" class="text-3xl font-bold text-emerald-400 mt-1">—</p>
+        </div>
+        <div class="p-4 rounded-lg gradient-card border border-border">
+          <div class="text-xs text-muted-foreground uppercase tracking-wider">LongBets</div>
+          <p id="stat-longbets" class="text-3xl font-bold text-amber-400 mt-1">—</p>
+        </div>
+        <div class="p-4 rounded-lg gradient-card border border-border">
+          <div class="text-xs text-muted-foreground uppercase tracking-wider">AI Status</div>
+          <p id="stat-ai" class="text-2xl font-bold text-emerald-400 mt-1">✓</p>
+        </div>
+      </div>
+
+      <!-- AI Chat Section -->
+      <div class="rounded-lg border border-border bg-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">AI Analysis</h2>
+            <p class="text-[10px] text-muted-foreground font-mono">Powered by OpenRouter • Free tier with auto-fallback</p>
+          </div>
+          <span id="ai-model" class="text-[10px] px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 font-mono">minimax-m3</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="ai-input" type="text" placeholder="Ask: Should I bet on Bayern Munich Over 2.5?" 
+                 class="flex-1 px-3 py-2 text-sm bg-background border border-border rounded-md text-white placeholder-muted focus:outline-none focus:border-primary" />
+          <button id="ai-send" class="px-4 py-2 bg-primary text-black font-semibold text-sm rounded-md hover:bg-emerald-400">Ask</button>
+        </div>
+        <div id="ai-response" class="mt-3 p-3 rounded bg-background/50 border border-border text-sm text-gray-300 hidden whitespace-pre-wrap"></div>
+      </div>
+
+      <!-- Top Signals -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-white">🔥 Top Value Signals</h2>
+          <span id="signals-count" class="text-xs text-muted-foreground font-mono"></span>
+        </div>
+        <div id="signals-list" class="space-y-2"></div>
+      </div>
+
+      <!-- LongBets -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-white">⚡ LongBet Slips</h2>
+          <div class="flex gap-1" id="longbet-tabs">
+            <button data-type="BALANCED" class="px-3 py-1 text-xs rounded border tab-active">Balanced</button>
+            <button data-type="CONSERVATIVE" class="px-3 py-1 text-xs rounded border tab-inactive">Conservative</button>
+            <button data-type="VALUE" class="px-3 py-1 text-xs rounded border tab-inactive">Value</button>
+            <button data-type="GOALS" class="px-3 py-1 text-xs rounded border tab-inactive">Goals</button>
+          </div>
+        </div>
+        <div id="longbets-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Leagues Overview Panel -->
+      <div id="leagues-panel" class="hidden rounded-lg border border-border bg-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">📊 Leagues Overview</h2>
+          <span id="leagues-summary" class="text-xs text-muted-foreground font-mono"></span>
+        </div>
+        <div id="leagues-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2"></div>
+      </div>
+
+      <!-- Fixtures -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <h2 class="text-lg font-semibold text-white">📅 Fixtures</h2>
+            <span id="selected-date-badge" class="text-xs px-2 py-1 rounded bg-blue-500/20 text-blue-400 font-mono border border-blue-500/30"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="league-filter" class="text-xs px-2 py-1 rounded bg-background border border-border text-white">
+              <option value="">All Leagues</option>
+            </select>
+            <span id="fixtures-count" class="text-xs text-muted-foreground font-mono"></span>
+          </div>
+        </div>
+        <div id="fixtures-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </main>
+
+    <footer class="border-t border-border bg-card/30 mt-12 py-4 text-center text-xs text-muted-foreground">
+      Football Intelligence Platform • v1.1 • Paper mode enabled • <span id="footer-date"></span>
+    </footer>
+  </div>
+
+  <script>
+    const API = '/api';
+    let allFixtures = [];
+    let allLongBets = {};
+    let activeLongBetType = 'BALANCED';
+    let activeLeagueFilter = '';
+    let selectedDate = new Date().toISOString().split('T')[0];
+    let calendarData = {};
+    let allLeaguesSupported = [];
+
+    async function fetchAPI(path, options = {}) {
+      const res = await fetch(`${API}${path}`, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options,
+      });
+      if (!res.ok) throw new Error(`API ${res.status}`);
+      return res.json();
+    }
+
+    function formatDateForDisplay(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function isToday(dateStr) {
+      return dateStr === new Date().toISOString().split('T')[0];
+    }
+
+    function addDays(dateStr, days) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function fmtPct(v) { return v !== null && v !== undefined ? (v * 100).toFixed(1) + '%' : '—'; }
+    function fmtOdds(v) { return v ? v.toFixed(2) : 'N/A'; }
+    function fmtEv(v) { return v !== null && v !== undefined ? (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%' : '—'; }
+    function badgeClass(s) {
+      if (s === 'QUALIFIED_VALUE') return 'bg-emerald-500/20 text-emerald-400';
+      if (s === 'MONITOR') return 'bg-yellow-500/20 text-yellow-400';
+      return 'bg-slate-500/20 text-slate-400';
+    }
+
+    function leagueColor(league) {
+      const colors = {
+        'Premier League': 'bg-purple-500/20 text-purple-400',
+        'La Liga': 'bg-orange-500/20 text-orange-400',
+        'Serie A': 'bg-blue-500/20 text-blue-400',
+        'Bundesliga': 'bg-red-500/20 text-red-400',
+        'Ligue 1': 'bg-cyan-500/20 text-cyan-400',
+        'Primeira Liga': 'bg-green-500/20 text-green-400',
+        'Eredivisie': 'bg-yellow-500/20 text-yellow-400',
+        'Liga MX': 'bg-pink-500/20 text-pink-400',
+        'MLS': 'bg-indigo-500/20 text-indigo-400',
+        'Brazilian Serie A': 'bg-emerald-500/20 text-emerald-400',
+        'Championship': 'bg-amber-500/20 text-amber-400',
+        'Scottish Premier League': 'bg-sky-500/20 text-sky-400',
+      };
+      return colors[league] || 'bg-slate-500/20 text-slate-400';
+    }
+
+    async function loadHealth() {
+      try {
+        const data = await fetchAPI('/system/health');
+        document.getElementById('stat-ai').textContent = data.ai_gateway.api_key_configured ? '✓' : '✗';
+        if (data.ai_gateway.free_models && data.ai_gateway.free_models[0]) {
+          document.getElementById('ai-model').textContent = data.ai_gateway.free_models[0].split('/')[1].split(':')[0];
+        }
+      } catch (e) {
+        document.getElementById('stat-ai').textContent = '✗';
+      }
+    }
+
+    async function loadLeagues() {
+      try {
+        const data = await fetchAPI('/leagues');
+        allLeaguesSupported = data.leagues || [];
+        renderLeaguesGrid();
+      } catch (e) {
+        console.error('Failed to load leagues:', e);
+      }
+    }
+
+    function renderLeaguesGrid() {
+      const grid = document.getElementById('leagues-grid');
+      const panel = document.getElementById('leagues-panel');
+      const summary = document.getElementById('leagues-summary');
+      
+      if (allLeaguesSupported.length === 0) {
+        panel.classList.add('hidden');
+        return;
+      }
+      
+      panel.classList.remove('hidden');
+      summary.textContent = `${allLeaguesSupported.length} leagues across ${new Set(allLeaguesSupported.map(l => l.tier)).size} tiers`;
+      
+      grid.innerHTML = allLeaguesSupported.map(l => {
+        const count = allFixtures.filter(f => f.competition === l.name).length;
+        const hasData = count > 0;
+        return `
+          <button onclick="filterByLeague('${l.name}')" 
+            class="px-2 py-1.5 rounded text-[10px] font-mono ${hasData ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25' : 'bg-slate-800/40 text-slate-500 border border-slate-700/50 hover:bg-slate-700/50'} transition truncate"
+            title="${l.name} - ${count} fixtures">
+            ${l.name.replace(/^(Premier League |La Liga |Serie A |Bundesliga |Ligue 1 |Scottish |Brazilian |Argentina |Eredivisie |Primeira Liga |Liga MX|MLS|J1 League|K League 1|Chinese Super League|Saudi Pro League|UAE Pro League|Indian Super League|Australian A-League|Russian Premier League|Egyptian Premier League|South African Premier|Colombian Liga|Chilean Primera|Uruguayan Primera|League One|League Two|La Liga 2|Serie B|2. Bundesliga|Greek Super League|Austrian Bundesliga|Swiss Super League|Turkish Super Lig|Danish Superliga|Norwegian Eliteserien|Swedish Allsvenskan|Belgian Jupiler Pro|Championship)/, '').slice(0, 12) || l.name.split(' ').map(w => w[0]).join('').slice(0,3)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function filterByLeague(league) {
+      activeLeagueFilter = activeLeagueFilter === league ? '' : league;
+      document.getElementById('league-filter').value = activeLeagueFilter;
+      renderFixtures();
+      renderLeaguesGrid();
+    }
+
+    async function loadDaily() {
+      try {
+        const [daily, fixturesData] = await Promise.all([
+          fetchAPI(`/pipeline/daily?target_date=${selectedDate}`),
+          fetchAPI(`/fixtures?date=${selectedDate}`),
+        ]);
+        document.getElementById('stat-fixtures').textContent = daily.fixtures.total;
+        document.getElementById('stat-predictions').textContent = daily.predictions.total;
+        document.getElementById('stat-value').textContent = daily.predictions.value;
+        
+        const totalSlips = Object.values(daily.longbets || {}).reduce((sum, slips) => sum + slips.length, 0);
+        document.getElementById('stat-longbets').textContent = totalSlips;
+        
+        allFixtures = fixturesData.fixtures || [];
+        allLongBets = daily.longbets || {};
+        
+        // Update date badge
+        const dateBadge = document.getElementById('selected-date-badge');
+        if (isToday(selectedDate)) {
+          dateBadge.textContent = 'Today';
+          dateBadge.className = 'text-xs px-2 py-1 rounded bg-emerald-500/20 text-emerald-400 font-mono border border-emerald-500/30';
+        } else {
+          const dayDiff = Math.round((new Date(selectedDate) - new Date(new Date().toISOString().split('T')[0])) / (1000 * 60 * 60 * 24));
+          const label = dayDiff > 0 ? `+${dayDiff}d` : `${dayDiff}d`;
+          dateBadge.textContent = `${formatDateForDisplay(selectedDate)} (${label})`;
+          dateBadge.className = 'text-xs px-2 py-1 rounded bg-blue-500/20 text-blue-400 font-mono border border-blue-500/30';
+        }
+        
+        // Update header and footer dates
+        document.getElementById('header-date').textContent = `v1.1 • ${formatDateForDisplay(selectedDate)}`;
+        document.getElementById('footer-date').textContent = formatDateForDisplay(selectedDate);
+        
+        // Populate league filter
+        const leagueFilter = document.getElementById('league-filter');
+        const leagues = [...new Set(allFixtures.map(f => f.competition))].sort();
+        const currentVal = leagueFilter.value;
+        leagueFilter.innerHTML = '<option value="">All Leagues (' + allFixtures.length + ')</option>' + 
+          leagues.map(l => `<option value="${l}">${l} (${allFixtures.filter(f => f.competition === l).length})</option>`).join('');
+        leagueFilter.value = currentVal;
+        
+        // Re-render leagues grid with counts
+        renderLeaguesGrid();
+        
+        renderSignals(daily.top_signals || []);
+        renderLongBets();
+        renderFixtures();
+      } catch (e) {
+        console.error('Failed to load daily:', e);
+        document.getElementById('signals-list').innerHTML = '<div class="p-6 text-center text-red-400 text-sm bg-card rounded-lg border border-red-500/30">Failed to load: ' + e.message + '</div>';
+      }
+    }
+
+    async function loadCalendar() {
+      try {
+        const start = addDays(new Date().toISOString().split('T')[0], -14);
+        const end = addDays(new Date().toISOString().split('T')[0], 14);
+        const data = await fetchAPI(`/calendar?start=${start}&end=${end}`);
+        calendarData = data.dates || {};
+      } catch (e) {
+        console.error('Failed to load calendar:', e);
+      }
+    }
+
+    function renderSignals(signals) {
+      const container = document.getElementById('signals-list');
+      document.getElementById('signals-count').textContent = signals.length + ' qualified';
+      
+      if (signals.length === 0) {
+        container.innerHTML = '<div class="p-6 text-center text-muted-foreground text-sm bg-card rounded-lg border border-border">No value signals at the moment. The engine is being conservative.</div>';
+        return;
+      }
+      container.innerHTML = signals.map(s => `
+        <div class="p-4 rounded-lg bg-card border border-border hover:border-primary/40 transition">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 text-[10px] font-mono uppercase text-muted-foreground mb-1">
+                <span class="px-1.5 py-0.5 rounded ${leagueColor(s.competition)}">${s.competition}</span>
+                <span>${s.market.replace(/_/g, ' ')}</span>
+              </div>
+              <p class="font-semibold text-white">${s.match}</p>
+              <p class="text-xs text-muted-foreground mt-1">${s.selection} • ${fmtPct(s.probability)} probability</p>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <span class="inline-block text-[10px] px-2 py-0.5 rounded ${badgeClass('QUALIFIED_VALUE')} font-mono uppercase">Value</span>
+              <div class="mt-2 text-sm font-mono text-emerald-400">${fmtEv(s.ev)} EV</div>
+              <div class="text-[10px] text-muted-foreground">Fair ${fmtOdds(s.fair_odds)} • Mkt ${fmtOdds(s.market_odds)}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderLongBets() {
+      const container = document.getElementById('longbets-list');
+      const slips = allLongBets[activeLongBetType] || [];
+      
+      if (slips.length === 0) {
+        container.innerHTML = '<div class="col-span-3 p-6 text-center text-muted-foreground text-sm bg-card rounded-lg border border-border">No ' + activeLongBetType + ' LongBets available. Try another type.</div>';
+        return;
+      }
+      
+      container.innerHTML = slips.map((slip, idx) => {
+        const riskColor = slip.risk === 'LOW' ? 'text-emerald-400' : slip.risk === 'MEDIUM' ? 'text-yellow-400' : 'text-red-400';
+        const riskBg = slip.risk === 'LOW' ? 'bg-emerald-500/10' : slip.risk === 'MEDIUM' ? 'bg-yellow-500/10' : 'bg-red-500/10';
+        const isPositive = slip.expected_value > 0;
+        
+        return `
+          <div class="p-4 rounded-lg bg-card border border-border hover:border-primary/40 transition">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-sm uppercase text-white">${slip.slip_type} #${idx + 1}</h3>
+              <span class="text-[10px] px-2 py-1 rounded font-mono ${riskColor} ${riskBg} border border-border">${slip.risk} RISK</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+              <div>
+                <p class="text-[10px] text-muted-foreground">Picks</p>
+                <p class="text-lg font-bold text-white">${slip.n_selections}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-muted-foreground">Odds</p>
+                <p class="text-lg font-bold text-amber-400">${slip.combined_odds.toFixed(2)}x</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-muted-foreground">Prob</p>
+                <p class="text-lg font-bold text-blue-400">${fmtPct(slip.joint_probability)}</p>
+              </div>
+            </div>
+            <div class="space-y-1.5 mb-3 max-h-32 overflow-y-auto scrollbar-thin">
+              ${slip.selections.map(sel => `
+                <div class="flex items-center justify-between text-[11px] py-1.5 px-2 rounded bg-background/50">
+                  <div class="flex-1 min-w-0">
+                    <span class="text-gray-300 truncate block">${sel.match}</span>
+                    <span class="text-[10px] text-muted-foreground">${sel.market.replace(/_/g, ' ')} - ${sel.selection}</span>
+                  </div>
+                  <span class="text-emerald-400 font-mono ml-2">${fmtOdds(sel.odds)}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="text-center pt-2 border-t border-border">
+              <span class="text-xs text-muted-foreground">Expected Value: </span>
+              <span class="text-sm font-bold ${isPositive ? 'text-emerald-400' : 'text-red-400'}">${fmtEv(slip.expected_value)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFixtures() {
+      const container = document.getElementById('fixtures-list');
+      const filtered = activeLeagueFilter ? allFixtures.filter(f => f.competition === activeLeagueFilter) : allFixtures;
+      document.getElementById('fixtures-count').textContent = filtered.length + ' matches';
+      
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="col-span-3 p-6 text-center text-muted-foreground text-sm">No fixtures found</div>';
+        return;
+      }
+      
+      container.innerHTML = filtered.map(f => {
+        const ko = new Date(f.kickoff);
+        const isLive = f.status === 'live';
+        const isCompleted = f.status === 'completed' || f.status === 'FT';
+        
+        let statusBadge = '';
+        if (isLive) statusBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-mono">LIVE</span>';
+        else if (isCompleted) statusBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400 font-mono">FT</span>';
+        else statusBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono">' + (ko.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'})) + '</span>';
+        
+        return `
+          <div class="p-3 rounded-lg bg-card border border-border hover:border-primary/40 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] px-2 py-0.5 rounded ${leagueColor(f.competition)} font-mono uppercase">${f.competition}</span>
+              ${statusBadge}
+            </div>
+            <div class="space-y-1">
+              <p class="font-semibold text-sm text-white">${f.home_team}</p>
+              <p class="font-semibold text-sm text-white">${f.away_team}</p>
+            </div>
+            ${f.venue ? `<p class="text-[10px] text-muted-foreground mt-1 truncate">📍 ${f.venue}</p>` : ''}
+            <div class="mt-2 pt-2 border-t border-border grid grid-cols-3 gap-1 text-[10px] text-center">
+              <div>
+                <p class="text-muted-foreground">Form</p>
+                <p class="font-mono text-emerald-400">${f.home_form || 'N/A'}</p>
+              </div>
+              <div>
+                <p class="text-muted-foreground">Elo</p>
+                <p class="font-mono text-blue-400">${f.elo_home}</p>
+              </div>
+              <div>
+                <p class="text-muted-foreground">BTTS</p>
+                <p class="font-mono text-amber-400">${f.btts_pct ? (f.btts_pct * 100).toFixed(0) + '%' : '—'}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function askAI() {
+      const input = document.getElementById('ai-input');
+      const response = document.getElementById('ai-response');
+      const sendBtn = document.getElementById('ai-send');
+      const message = input.value.trim();
+      if (!message) return;
+      
+      sendBtn.disabled = true;
+      const originalText = sendBtn.textContent;
+      sendBtn.textContent = '...';
+      response.classList.remove('hidden');
+      response.innerHTML = '<span class="text-muted-foreground">Analyzing...</span>';
+      
+      try {
+        const result = await fetchAPI('/ai/chat', {
+          method: 'POST',
+          body: JSON.stringify({ message, task_type: 'fast_analysis', max_tokens: 600 }),
+        });
+        
+        if (result.success) {
+          response.innerHTML = `<span class="text-[10px] text-muted-foreground font-mono">${result.model} • ${result.tokens} tokens • ${result.latency_ms}ms</span>\n\n${result.content}`;
+        } else {
+          response.innerHTML = '<span class="text-red-400">Error: ' + (result.error || 'Unknown error') + '</span>';
+        }
+      } catch (e) {
+        response.innerHTML = '<span class="text-red-400">Failed: ' + e.message + '</span>';
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = originalText;
+      }
+    }
+
+    document.getElementById('ai-send').addEventListener('click', askAI);
+    document.getElementById('ai-input').addEventListener('keypress', e => { if (e.key === 'Enter') askAI(); });
+    document.getElementById('refreshBtn').addEventListener('click', () => { loadDaily(); loadHealth(); });
+    document.getElementById('league-filter').addEventListener('change', e => {
+      activeLeagueFilter = e.target.value;
+      renderFixtures();
+    });
+    
+    // Date picker
+    const datePicker = document.getElementById('datePicker');
+    datePicker.value = selectedDate;
+    datePicker.addEventListener('change', e => {
+      selectedDate = e.target.value;
+      loadDaily();
+    });
+    
+    // Today button
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      selectedDate = new Date().toISOString().split('T')[0];
+      datePicker.value = selectedDate;
+      loadDaily();
+    });
+    
+    // Previous day
+    document.getElementById('prevDay').addEventListener('click', () => {
+      selectedDate = addDays(selectedDate, -1);
+      datePicker.value = selectedDate;
+      loadDaily();
+    });
+    
+    // Next day
+    document.getElementById('nextDay').addEventListener('click', () => {
+      selectedDate = addDays(selectedDate, 1);
+      datePicker.value = selectedDate;
+      loadDaily();
+    });
+    
+    document.querySelectorAll('#longbet-tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#longbet-tabs button').forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('tab-inactive');
+        });
+        btn.classList.remove('tab-inactive');
+        btn.classList.add('tab-active');
+        activeLongBetType = btn.dataset.type;
+        renderLongBets();
+      });
+    });
+
+    // Initial load
+    loadHealth();
+    loadLeagues();
+    loadCalendar();
+    loadDaily();
+
+    // Auto-refresh every 90 seconds
+    setInterval(() => { loadDaily(); }, 90000);
+  </script>
+</body>
+</html>
