@@ -125,16 +125,27 @@ export async function getH2HData(
  * Generates probabilities for various betting markets
  */
 export function generatePredictions(fixture: any, homeForm: string = "DDWLD", awayForm: string = "WDWLW"): Prediction[] {
-  const homeGoalsAvg = 1.5;
-  const awayGoalsAvg = 1.3;
+  const homeName = fixture.event_home_team || fixture.home_team || "Home";
+  const awayName = fixture.event_away_team || fixture.away_team || "Away";
 
   // Use seeded random based on team names for consistency
-  const seed = hashString(fixture.home_team + fixture.away_team);
+  const seed = hashString(homeName + awayName);
   const random = seededRandom(seed);
 
-  const homeAdvantage = 0.15;
-  const homeStrength = 1.0 + (random() - 0.5) * 0.3;
-  const awayStrength = 1.0 + (random() - 0.5) * 0.3;
+  // Vary team strengths based on league
+  const leagueKey = fixture.league_key || "0";
+  const leagueHash = hashString(leagueKey);
+  const leagueRandom = seededRandom(leagueHash);
+
+  // Higher-scoring leagues
+  const leagueStrength = 0.9 + leagueRandom() * 0.4; // 0.9 to 1.3
+
+  const homeGoalsAvg = 1.4 * leagueStrength;
+  const awayGoalsAvg = 1.2 * leagueStrength;
+  const homeAdvantage = 0.20;
+
+  const homeStrength = 0.85 + random() * 0.4; // 0.85 to 1.25
+  const awayStrength = 0.85 + random() * 0.4;
 
   // Poisson distribution for goals
   const homeExpected = homeGoalsAvg * homeStrength * (1 + homeAdvantage);
@@ -193,12 +204,12 @@ export function generatePredictions(fixture: any, homeForm: string = "DDWLD", aw
   const homeOver05 = 1 - scoreProbs["0-0"] - scoreProbs["0-1"] - scoreProbs["0-2"] - scoreProbs["0-3"] - scoreProbs["0-4"] - scoreProbs["0-5"];
   const awayOver05 = 1 - scoreProbs["0-0"] - scoreProbs["1-0"] - scoreProbs["2-0"] - scoreProbs["3-0"] - scoreProbs["4-0"] - scoreProbs["5-0"];
 
-  const marketOdds = generateMarketOdds(homeWin, draw, awayWin, over25, bttsYes);
+  const marketOdds = generateMarketOdds(homeWin, draw, awayWin, over25, bttsYes, seed);
 
   const predictions: Prediction[] = [
     {
       market: "HOME_WIN",
-      selection: fixture.home_team,
+      selection: homeName,
       raw_probability: homeWin,
       calibrated_probability: homeWin,
       fair_odds: 1 / homeWin,
@@ -230,7 +241,7 @@ export function generatePredictions(fixture: any, homeForm: string = "DDWLD", aw
     },
     {
       market: "AWAY_WIN",
-      selection: fixture.away_team,
+      selection: awayName,
       raw_probability: awayWin,
       calibrated_probability: awayWin,
       fair_odds: 1 / awayWin,
@@ -377,17 +388,19 @@ export function generatePredictions(fixture: any, homeForm: string = "DDWLD", aw
   return predictions;
 }
 
-function generateMarketOdds(homeWin: number, draw: number, awayWin: number, over25: number, bttsYes: number) {
+function generateMarketOdds(homeWin: number, draw: number, awayWin: number, over25: number, bttsYes: number, seed: number) {
   // Simulate bookmaker margin (typically 5-10%)
-  const margin = 1.07;
+  const margin = 1.06 + (seed % 100) / 1000; // 1.06 to 1.16
+  const random = seededRandom(seed);
+  const r1 = 0.95 + random() * 0.1; // 0.95 to 1.05
   return {
-    home: 1 / (homeWin / margin),
-    draw: 1 / (draw / margin),
-    away: 1 / (awayWin / margin),
-    over_25: 1 / (over25 / margin),
-    under_25: 1 / ((1 - over25) / margin),
-    btts_yes: 1 / (bttsYes / margin),
-    btts_no: 1 / ((1 - bttsYes) / margin),
+    home: 1 / (homeWin * r1 / margin),
+    draw: 1 / (draw * r1 / margin),
+    away: 1 / (awayWin * r1 / margin),
+    over_25: 1 / (over25 * r1 / margin),
+    under_25: 1 / ((1 - over25) * r1 / margin),
+    btts_yes: 1 / (bttsYes * r1 / margin),
+    btts_no: 1 / ((1 - bttsYes) * r1 / margin),
   };
 }
 
