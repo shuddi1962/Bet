@@ -17,6 +17,8 @@ export async function GET(request: Request) {
       generatePredictions(f).map((p: any) => ({
         ...p,
         fixture_id: `FIX-${f.event_key}`,
+        home_team: f.event_home_team,
+        away_team: f.event_away_team,
         match: `${f.event_home_team} vs ${f.event_away_team}`,
         competition: f.league_name,
       }))
